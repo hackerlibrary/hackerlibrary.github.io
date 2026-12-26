@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pencil Worlds</title>
+<meta name="claude:search" content="A game developer portfolio told as a hand-drawn pencil story on notebook paper. Scenes sketch themselves as you scroll, and a small game lets you draw the ground for a walking hero.">
+<link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#eef0ec;--ink:#262a30;--soft:#636b74;--rule:#c5d1dc;--mark:#f2c230;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1f2329;--ink:#e8e6df;--soft:#a5abb3;--rule:#343d49;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1f2329;--ink:#e8e6df;--soft:#a5abb3;--rule:#343d49;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;overflow-x:hidden;color:var(--ink);background:#5b4636;font:20px/32px "Patrick Hand",cursive}
+main{max-width:760px;margin:auto;padding:0 20px}
+section{position:relative;margin:56px 0;padding:44px 24px 32px;background:var(--paper) repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px);border:2px solid var(--ink);border-radius:6px 18px 8px 22px;box-shadow:10px 12px 0 rgba(0,0,0,.25);rotate:-1deg}
+section:nth-child(even){rotate:1.2deg}
+section::before{content:"";position:absolute;top:-16px;left:calc(50% - 55px);width:110px;height:30px;background:#f2c230;opacity:.75;rotate:-3deg}
+#cover{position:fixed;inset:0;z-index:5;width:100%;margin:0;border:0;border-radius:0;background:#23406b;color:#f4f1e4;font:clamp(52px,15vw,120px)/1 "Gochi Hand",cursive;transform-origin:left;transition:transform 1.1s ease-in,visibility 0s 1.1s;box-shadow:inset 24px 0 0 #172c4d}
+#cover small{display:block;font-size:26px;margin-top:32px}
+#cover.open{transform:perspective(1600px) rotateY(-105deg);visibility:hidden}
+h1,h2{font-family:"Gochi Hand",cursive;font-weight:400;margin:0 0 16px}
+h1{font-size:clamp(56px,14vw,112px);line-height:1}
+h2{font-size:42px;line-height:48px}
+p{margin:0 0 32px;max-width:56ch}
+canvas{display:block;width:100%;aspect-ratio:2/1}
+#game{border:2px solid var(--ink);border-radius:12px 4px 14px 6px;touch-action:none;cursor:crosshair;background:var(--paper)}
+button,a.b{font:inherit;color:#262a30;background:var(--mark);border:2px solid #262a30;border-radius:14px 5px 12px 6px;padding:6px 18px;margin:16px 8px 0 0;cursor:pointer;text-decoration:none;display:inline-block}
+:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
+</style>
+</head>
+<body>
+<button id="cover" onclick="this.classList.add('open')">The Sketchbook of [Your Name]<small>Tap to open</small></button>
+<main>
+<section>
+<h1>I draw worlds, then make them move.</h1>
+<p>I’m [Your Name], a game developer. This is my sketchbook. Scroll and watch it draw itself.</p>
+<canvas data-scene="hero" role="img" aria-label="A developer sketching at a desk"></canvas>
+</section>
+<section>
+<h2>It started with one blank page</h2>
+<p>A hill, a sun and a stick hero who had nowhere to go. So I learned to code to give them somewhere.</p>
+<canvas data-scene="hill" role="img" aria-label="A hero on a hill under the sun"></canvas>
+</section>
+<section>
+<h2>Then came the bugs</h2>
+<p>Big ones. The hero fell through floors and flew into the sky. Every fix taught me how a world holds together.</p>
+<canvas data-scene="bug" role="img" aria-label="A giant bug facing the hero"></canvas>
+</section>
+<section>
+<h2>Now you hold the pencil</h2>
+<p>Drag inside the box to draw ground. Guide the hero to the flag.</p>
+<canvas id="game" aria-label="Drawing game: draw a path to the flag"></canvas>
+<p id="msg" aria-live="polite">Draw a bridge, then press Walk.</p>
+<button id="go">Walk</button><button id="clear">Erase</button>
+</section>
+<section>
+<h2>Boss fight: the last bug</h2>
+<p>Tap the bug to throw a pencil at it. It gets faster every time you hit.</p>
+<canvas id="boss" style="touch-action:manipulation;cursor:crosshair" aria-label="Tap the moving bug ten times"></canvas>
+<p id="hp" aria-live="polite">Bug health: 10</p>
+<button id="again">Restart fight</button>
+</section>
+<section>
+<h2>The sketchbook run</h2>
+<p>Collect every star across seven pages. Jump on bugs, don’t walk into them. Use the buttons, or click the page and use the arrow keys.</p>
+<canvas id="run" tabindex="0" style="border:2px solid var(--ink)" aria-label="Platform game"></canvas>
+<p id="score" aria-live="polite"></p>
+<button data-key="left">Left</button><button data-key="jump">Jump</button><button data-key="right">Right</button><button id="retry">Start over</button>
+</section>
+<section>
+<h2>Worlds I’ve shipped</h2>
+<p><b>[Game one]</b>: add the genre, your role and the platform.<br><b>[Game two]</b>: add the one thing players loved.<br><b>[Game three]</b>: add what you’re building now.</p>
+<h2>Write the next page with me</h2>
+<p>Have a world that needs building?</p>
+<a class="b" href="mailto:you@example.com">Email me</a>
+</section>
+</main>
+<script>
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ink=()=>getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
+const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+function fit(c){const d=devicePixelRatio||1;c.width=c.clientWidth*d;c.height=c.clientWidth/2*d;const g=c.getContext('2d');g.scale(c.width/600,c.width/600);g.lineCap=g.lineJoin='round';return g}
+const L=(...p)=>p;
+const O=(x,y,r,ry=r)=>Array.from({length:25},(_,i)=>[x+Math.cos(i/24*6.5)*r,y+Math.sin(i/24*6.5)*ry]);
+const man=(x,y,s=15)=>[O(x,y-70,14),L([x,y-56],[x,y-25],[x-s,y]),L([x,y-25],[x+s,y]),L([x-20,y-35],[x,y-48],[x+22,y-40])];
+const scenes={
+hero:[L([20,270],[580,268]),...man(190,240),L([150,200],[150,265]),L([200,215],[420,213]),L([220,215],[215,268]),L([400,215],[405,268]),L([290,212],[280,140],[385,136],[395,212]),L([305,160],[325,175],[305,188]),L([335,190],[365,188]),L([212,200],[262,165],[270,170],[220,205],[212,200]),O(470,70,30),O(470,70,45,12),L([60,80],[75,60],[90,80],[75,100],[60,80])],
+hill:[L([0,270],[130,230],[280,150],[400,200],[600,260]),...man(280,150),O(500,60,32),...[0,1,2,3,4,5].map(i=>L([500+Math.cos(i)*42,60+Math.sin(i)*42],[500+Math.cos(i)*60,60+Math.sin(i)*60])),L([90,245],[90,190]),O(90,165,30,38),O(150,60,45,18),O(190,55,35,20)],
+bug:[L([10,265],[590,265]),...man(110,262),L([130,222],[210,170]),O(420,180,100,70),L([420,112],[420,250]),O(310,180,35),O(298,170,6),O(320,170,6),L([295,150],[260,95]),L([320,148],[320,90]),...[360,420,480].flatMap(x=>[L([x,240],[x-25,265]),L([x+10,115],[x+30,85])]),O(385,160,14),O(460,200,18)]
+};
+function pencil(g,pts,amt,r){
+ let total=(pts.length-1)*amt;
+ for(let i=1;i<pts.length&&total>0;i++,total--){
+  const [a,b]=pts[i-1],[c,d]=pts[i],t=Math.min(1,total);
+  for(let k=0;k<2;k++){const j=()=>(r()-.5)*3.5;g.globalAlpha=k?.45:.85;g.lineWidth=k?1:1.8;g.beginPath();g.moveTo(a+j(),b+j());g.quadraticCurveTo((a+c)/2+j(),(b+d)/2+j(),a+(c-a)*t+j(),b+(d-b)*t+j());g.stroke()}
+ }
+ g.globalAlpha=1;
+}
+const sheets=[...document.querySelectorAll('[data-scene]')].map(c=>({c,p:still?1:0,on:false}));
+function paint(s){const g=fit(s.c),r=rnd(7+(s.boil||0)),list=scenes[s.c.dataset.scene],n=s.p*list.length;g.strokeStyle=ink();list.forEach((l,i)=>i<n&&pencil(g,l,Math.min(1,n-i),r));
+ if(s.p>0&&s.p<1){const l=list[Math.floor(n)],t=(n%1)*(l.length-1),i=Math.floor(t),f=t-i,a=l[i],b=l[i+1];g.save();g.translate(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f);g.rotate(.7);g.fillStyle='#f2c230';g.fillRect(-6,-70,12,54);g.strokeRect(-6,-70,12,54);g.beginPath();g.moveTo(-6,-16);g.lineTo(0,0);g.lineTo(6,-16);g.stroke();g.restore()}}
+const io=new IntersectionObserver(es=>es.forEach(e=>{const s=sheets.find(s=>s.c===e.target);s.on=e.isIntersecting}),{threshold:.3});
+sheets.forEach(s=>{io.observe(s.c);paint(s)});
+let tick=0;
+(function draw(){tick++;sheets.forEach(s=>{if(!s.on||still)return;if(s.p<1){s.p=Math.min(1,s.p+.007);paint(s)}else if(tick%10===0){s.boil=(tick/10)%3;paint(s)}});requestAnimationFrame(draw)})();
+
+const game=document.getElementById('game'),msg=document.getElementById('msg');
+let g=fit(game),lines=[],cur=null,hero,walking=false;
+const ground=[L([0,240],[150,240]),L([450,240],[600,240])];
+const reset=()=>{hero={x:50,y:240,v:0};walking=false};
+const pos=e=>{const b=game.getBoundingClientRect(),k=600/b.width;return[(e.clientX-b.left)*k,(e.clientY-b.top)*k]};
+game.onpointerdown=e=>{game.setPointerCapture(e.pointerId);cur=[pos(e)];lines.push(cur)};
+game.onpointermove=e=>{if(!cur)return;const p=pos(e),q=cur[cur.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>8)cur.push(p)};
+game.onpointerup=game.onpointercancel=()=>cur=null;
+document.getElementById('go').onclick=()=>{reset();walking=true;msg.textContent='Off they go…'};
+document.getElementById('clear').onclick=()=>{lines=[];reset();msg.textContent='Clean page. Draw a bridge.'};
+function floor(x,y){let best=999;[...ground,...lines].forEach(l=>{for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,d]=l[i];if(a===c||x<Math.min(a,c)||x>Math.max(a,c))continue;const h=b+(d-b)*(x-a)/(c-a);if(h>=y-14&&h<best)best=h}});return best}
+function step(){
+ if(walking){
+  hero.x+=1.6;const f=floor(hero.x,hero.y);hero.v+=.3;hero.y+=hero.v;
+  if(hero.y>=f){hero.y=f;hero.v=0}
+  if(hero.y>330){msg.textContent='The hero fell. Close the gap and try again.';reset()}
+  else if(hero.x>540){walking=false;burst(innerWidth/2,innerHeight/2);msg.textContent='You made it! You just designed a level.'}
+ }
+ g.clearRect(0,0,600,300);g.strokeStyle=ink();const r=rnd(3);
+ [...ground,...lines,...man(hero.x,hero.y,walking?Math.sin(hero.x/7)*17:15),L([545,240],[545,170],[580,182],[545,195])].forEach(l=>pencil(g,l,1,r));
+ requestAnimationFrame(step);
+}
+reset();step();
+const sky=document.createElement('canvas');sky.setAttribute('aria-hidden','true');sky.style.cssText='position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;pointer-events:none';document.body.append(sky);
+const k=sky.getContext('2d');let bits=[],trail=[];
+function burst(x,y){if(still)return;for(let i=0;i<90;i++)bits.push({x,y,u:(Math.random()-.5)*14,v:-Math.random()*12,a:Math.random()*6,life:100})}
+addEventListener('pointermove',e=>trail.push({x:e.clientX,y:e.clientY,life:30}));
+addEventListener('pointerdown',e=>{if(e.target!==game&&!e.target.closest('a,button'))burst(e.clientX,e.clientY)});
+function fx(t){
+ const w=innerWidth,h=innerHeight;if(sky.width!==w||sky.height!==h){sky.width=w;sky.height=h}
+ k.clearRect(0,0,w,h);const c=ink();k.strokeStyle=c;k.lineCap='round';
+ for(let i=1;i<trail.length;i++){const a=trail[i-1],b=trail[i];k.globalAlpha=b.life/45;k.beginPath();k.moveTo(a.x,a.y);k.lineTo(b.x,b.y);k.stroke()}
+ trail=trail.filter(p=>--p.life>0);
+ k.globalAlpha=.5;for(let i=0;i<3;i++){const x=(t/(14+i*5)+i*400)%(w+200)-100,y=h*(.15+i*.27)+Math.sin(t/600+i*2)*40;k.beginPath();k.moveTo(x+30,y);k.lineTo(x-14,y-12);k.lineTo(x-4,y);k.lineTo(x-14,y+12);k.closePath();k.moveTo(x-4,y);k.lineTo(x+30,y);k.stroke()}
+ k.globalAlpha=1;bits.forEach(p=>{p.x+=p.u;p.y+=p.v;p.v+=.4;p.a+=.2;p.life--;k.strokeStyle=p.life%3?c:'#f2c230';k.lineWidth=2;k.beginPath();k.moveTo(p.x,p.y);k.lineTo(p.x+Math.cos(p.a)*10,p.y+Math.sin(p.a)*10);k.stroke()});bits=bits.filter(p=>p.life>0);
+ const q=scrollY/Math.max(1,document.body.scrollHeight-h),x=30+q*(w-60);k.save();k.translate(x,h-8);k.scale(.55,.55);k.strokeStyle=c;man(0,0,Math.sin(scrollY/18)*18).forEach(l=>pencil(k,l,1,rnd(5)));k.restore();k.lineWidth=1;
+ requestAnimationFrame(fx)}
+if(!still)requestAnimationFrame(fx);
+const boss=document.getElementById('boss'),hpText=document.getElementById('hp');
+let hp=10,time=0,shots=[],hurt=0,bx=420,by=150;
+boss.onpointerdown=e=>{if(!hp)return;const b=boss.getBoundingClientRect(),z=600/b.width;shots.push({x:(e.clientX-b.left)*z,y:(e.clientY-b.top)*z,t:0})};
+document.getElementById('again').onclick=()=>{hp=10;shots=[];hpText.textContent='Bug health: 10'};
+function fight(){
+ const b=fit(boss),r=rnd(11+(Math.floor(performance.now()/150)%3));b.strokeStyle=ink();
+ if(hp){time+=still?0:.012+(10-hp)*.003;bx=380+Math.sin(time*1.7)*150;by=145+Math.sin(time*3.1)*70}
+ const body=[O(bx,by,48,34),O(bx-52,by,18),L([bx,by-33],[bx,by+33]),L([bx-60,by-14],[bx-78,by-45]),L([bx-48,by-16],[bx-44,by-48]),...[-25,5,35].flatMap(d=>[L([bx+d,by+30],[bx+d-14,by+55+Math.sin(time*20+d)*6]),L([bx+d,by-30],[bx+d+10,by-50])])];
+ if(!hp)body.push(L([bx-60,by-10],[bx-46,by+4]),L([bx-46,by-10],[bx-60,by+4]));
+ if(hurt>0){hurt--;b.strokeStyle='#f2c230'}
+ body.forEach(l=>pencil(b,l,1,r));b.strokeStyle=ink();
+ [L([10,270],[590,270]),...man(60,270)].forEach(l=>pencil(b,l,1,r));
+ shots.forEach(s=>{s.t+=.08;const x=80+(s.x-80)*s.t,y=220+(s.y-220)*s.t;pencil(b,L([x-18,y+8],[x,y]),1,r);
+  if(s.t>=1&&hp&&Math.hypot(s.x-bx,s.y-by)<60){hp--;hurt=8;hpText.textContent=hp?'Bug health: '+hp:'Bug squashed. The world is safe!';if(!hp){const q=boss.getBoundingClientRect();burst(q.left+q.width/2,q.top+q.height/2)}}});
+ shots=shots.filter(s=>s.t<1);
+ requestAnimationFrame(fight);
+}
+fight();
+const run=document.getElementById('run'),score=document.getElementById('score');
+// Each page: platforms [x, y, width], stars [x, y], bugs [minX, maxX, y]
+const levels=[
+ {p:[[0,270,600],[180,210,110],[360,160,120]],s:[[235,185],[420,130],[550,240]],b:[[300,500,270]]},
+ {p:[[0,270,170],[240,230,100],[400,190,80],[510,270,90],[250,130,100]],s:[[290,200],[300,100],[560,240]],b:[[250,340,230]]},
+ {p:[[0,270,120],[160,220,90],[300,170,90],[440,120,160],[360,270,240]],s:[[205,190],[345,140],[560,90],[500,240]],b:[[380,580,270],[450,590,120]]},
+ // The staircase
+ {p:[[0,270,140],[190,220,80],[320,170,80],[450,120,150]],s:[[230,190],[360,140],[560,90]],b:[[460,540,120]]},
+ // Stepping stones
+ {p:[[0,270,110],[170,270,70],[300,270,70],[430,270,170],[220,195,180]],s:[[205,240],[335,240],[300,165],[560,240]],b:[[240,380,195],[470,570,270]]},
+ // The mountain
+ {p:[[0,270,130],[180,210,70],[300,150,70],[420,210,70],[520,270,80]],s:[[215,180],[335,90],[455,180],[570,240]],b:[[540,590,270]]},
+ // Bug nest
+ {p:[[0,270,600],[90,200,100],[250,140,100],[410,200,100]],s:[[140,170],[300,110],[460,170],[570,240]],b:[[180,320,270],[350,480,270],[260,340,140]]}
+];
+const keys={left:false,right:false,jump:false};
+let level=0,lives=3,me,stars,bugs,state='play';
+function load(){
+ const l=levels[level];
+ me={x:40,y:270,vx:0,vy:0,ground:true};
+ stars=l.s.map(([x,y])=>({x,y,got:false}));
+ bugs=l.b.map(([min,max,y],i)=>({min,max,y,x:max,dir:-1,speed:.8+level*.18+i*.2,dead:false}));
+}
+function report(){
+ score.textContent=state==='won'?'You finished the sketchbook!':state==='over'?'Out of lives. Press Start over.':'Page '+(level+1)+' of '+levels.length+'. Lives: '+lives+'. Stars left: '+stars.filter(s=>!s.got).length;
+}
+function hit(){
+ lives--;
+ if(lives<=0)state='over';else load();
+ report();
+}
+function update(){
+ if(state!=='play')return;
+ me.vx=(keys.right-keys.left)*3;
+ if(keys.jump&&me.ground){me.vy=-8.5;me.ground=false}
+ const old=me.y;
+ me.x=Math.max(15,Math.min(585,me.x+me.vx));
+ me.vy+=.4;
+ me.y+=me.vy;
+ me.ground=false;
+ for(const [x,y,w] of levels[level].p){
+  if(me.vy>=0&&old<=y&&me.y>=y&&me.x>x-8&&me.x<x+w+8){me.y=y;me.vy=0;me.ground=true}
+ }
+ if(me.y>360)return hit();
+ for(const s of stars){
+  if(!s.got&&Math.abs(s.x-me.x)<22&&s.y>me.y-70&&s.y<me.y+10){s.got=true;report()}
+ }
+ for(const b of bugs){
+  if(b.dead)continue;
+  b.x+=b.dir*b.speed;
+  if(b.x<b.min||b.x>b.max)b.dir*=-1;
+  if(Math.abs(b.x-me.x)<24&&me.y>b.y-24&&me.y-50<b.y){
+   if(me.vy>0&&old<b.y-14){b.dead=true;me.vy=-6}else return hit();
+  }
+ }
+ if(stars.every(s=>s.got)){
+  if(level===levels.length-1){state='won';const q=run.getBoundingClientRect();burst(q.left+q.width/2,q.top+q.height/2)}
+  else{level++;load()}
+  report();
+ }
+}
+function render(){
+ const c=fit(run),r=rnd(21);
+ c.strokeStyle=ink();
+ for(const [x,y,w] of levels[level].p){
+  pencil(c,L([x,y],[x+w,y],[x+w,y+10],[x,y+10],[x,y]),1,r);
+ }
+ man(0,0,me.vx?Math.sin(me.x/8)*15:12).forEach(l=>pencil(c,l.map(([x,y])=>[me.x+x*.65,me.y+y*.65]),1,r));
+ for(const b of bugs){
+  if(b.dead)continue;
+  [O(b.x,b.y-12,16,11),O(b.x+b.dir*18,b.y-12,6),L([b.x-10,b.y-3],[b.x-14,b.y]),L([b.x+10,b.y-3],[b.x+14,b.y])].forEach(l=>pencil(c,l,1,r));
+ }
+ c.strokeStyle='#d9a400';
+ for(const s of stars){
+  if(s.got)continue;
+  const spin=performance.now()/600;
+  pencil(c,Array.from({length:11},(_,i)=>{const a=spin+i*Math.PI/5,d=i%2?5:12;return[s.x+Math.cos(a)*d,s.y+Math.sin(a)*d]}),1,r);
+ }
+}
+function loop(){update();render();requestAnimationFrame(loop)}
+const names={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',' ':'jump'};
+run.onkeydown=e=>{if(names[e.key]){e.preventDefault();keys[names[e.key]]=true}};
+run.onkeyup=e=>{if(names[e.key])keys[names[e.key]]=false};
+run.onpointerdown=()=>run.focus({preventScroll:true});
+document.querySelectorAll('[data-key]').forEach(btn=>{
+ const k=btn.dataset.key;
+ btn.style.touchAction='none';
+ btn.onpointerdown=()=>keys[k]=true;
+ btn.onpointerup=btn.onpointerleave=btn.onpointercancel=()=>keys[k]=false;
+});
+document.getElementById('retry').onclick=()=>{level=0;lives=3;state='play';load();report()};
+load();
+report();
+loop();
+// Game-developer extras: achievements, sound, debug view, shake, page entrances
+const hud=document.createElement('div');
+hud.style.cssText='position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:4;text-align:right';
+hud.innerHTML='<button id="dbg">Debug: off</button><button id="snd">Sound: off</button>';
+const toast=document.createElement('p');
+toast.setAttribute('aria-live','polite');
+toast.style.cssText='margin:6px 0;padding:2px 12px;background:#f2c230;color:#262a30;border-radius:10px;display:none';
+hud.append(toast);document.body.append(hud);
+let audio,sound=false,debug=false,fps=60,last=performance.now();
+function beep(freq,len=.12){
+ if(!sound)return;
+ const o=audio.createOscillator(),v=audio.createGain();
+ o.type='square';o.frequency.value=freq;
+ v.gain.setValueAtTime(.05,audio.currentTime);
+ v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+len);
+ o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+len);
+}
+document.getElementById('snd').onclick=e=>{sound=!sound;audio=audio||new AudioContext();audio.resume();e.target.textContent='Sound: '+(sound?'on':'off');beep(660)};
+document.getElementById('dbg').onclick=e=>{debug=!debug;e.target.textContent='Debug: '+(debug?'on':'off')};
+const goals=[
+ ['Bridge builder',()=>msg.textContent.startsWith('You made it')],
+ ['First star',()=>stars.some(s=>s.got)],
+ ['Halfway through the sketchbook',()=>level>=3],
+ ['All seven pages',()=>state==='won'],
+ ['Bug slayer',()=>hp===0]
+];
+const earned=new Set();
+let was={lives:3,stars:0,hp:10};
+function watch(now){
+ fps=fps*.95+(1000/Math.max(1,now-last))*.05;last=now;
+ goals.forEach(([name,done])=>{
+  if(earned.has(name)||!done())return;
+  earned.add(name);
+  toast.textContent='Unlocked '+earned.size+'/'+goals.length+': '+name;
+  toast.style.display='block';
+  burst(innerWidth-80,80);beep(880,.3);
+  setTimeout(()=>toast.style.display='none',2800);
+ });
+ const got=stars.filter(s=>s.got).length;
+ if(got>was.stars)beep(1200);
+ if(hp<was.hp)beep(220);
+ if(lives<was.lives){beep(90,.35);if(!still)run.animate([{translate:'-10px 0'},{translate:'10px 0'},{translate:'-6px 0'},{translate:'0 0'}],300)}
+ was={lives,stars:got,hp};
+ if(debug){
+  const c=run.getContext('2d');
+  c.save();c.strokeStyle='#e0457b';c.fillStyle='#e0457b';c.lineWidth=1;
+  c.strokeRect(me.x-12,me.y-55,24,55);
+  bugs.forEach(b=>{if(!b.dead)c.strokeRect(b.x-20,b.y-24,44,24)});
+  c.font='16px monospace';
+  c.fillText('fps '+Math.round(fps)+'  x '+Math.round(me.x)+'  y '+Math.round(me.y)+'  vy '+me.vy.toFixed(1),8,18);
+  c.restore();
+ }
+ requestAnimationFrame(watch);
+}
+requestAnimationFrame(watch);
+if(!still){
+ const enter=new IntersectionObserver(es=>es.forEach(e=>{
+  if(!e.isIntersecting)return;
+  enter.unobserve(e.target);
+  e.target.animate([{transform:'perspective(900px) rotateX(35deg) translateY(90px)',opacity:0},{transform:'none',opacity:1}],{duration:900,easing:'cubic-bezier(.2,1.4,.4,1)'});
+ }));
+ document.querySelectorAll('section').forEach(s=>enter.observe(s));
+ document.querySelectorAll('h2').forEach(h=>h.animate([{rotate:'-1.5deg'},{rotate:'1.5deg'}],{duration:1800,iterations:Infinity,direction:'alternate'}));
+}
+const redraw=()=>{g=fit(game);sheets.forEach(paint)};
+addEventListener('resize',redraw);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>
+</body>
+</html>
